@@ -80,14 +80,6 @@ const workerConfig: WorkerConfig = {
       target: '23.246.165.93:22',
       timeout: 8000,
     },
-    {
-      id: 'alerta_selftest',
-      name: 'Alerta · 自检(临时)',
-      method: 'GET',
-      target: 'https://alert.akaneri.de/__selftest_down__',
-      expectedCodes: [200],
-      timeout: 5000,
-    },
   ],
   notification: {
     webhook: {
@@ -101,7 +93,6 @@ const workerConfig: WorkerConfig = {
     },
     timeZone: 'Asia/Shanghai',
     gracePeriod: 2,
-    skipNotificationIds: ['alerta_selftest'],
   },
   callbacks: {
     onStatusChange: async (_env, monitor, isUp, timeIncidentStart, timeNow, reason) => {
