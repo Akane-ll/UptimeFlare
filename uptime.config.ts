@@ -9,6 +9,10 @@
 
 import { MaintenanceConfig, PageConfig, WorkerConfig } from './types/config'
 
+// Alerta 告警中心（与 Telegram 并行）；key 由 workflow 从 GitHub secret 注入，不入库
+const ALERTA_ALERT_URL = 'https://alert.akaneri.de/alert'
+const ALERTA_INGEST_KEY = '__ALERTA_INGEST_KEY__'
+
 const pageConfig: PageConfig = {
   title: 'Akane Status',
   links: [{ link: 'https://github.com/Akane-ll', label: 'GitHub' }],
@@ -77,6 +81,15 @@ const workerConfig: WorkerConfig = {
       timeout: 8000,
     },
   ],
+    {
+      id: 'alerta_selftest',
+      name: 'Alerta · 自检(临时)',
+      method: 'GET',
+      target: 'https://alert.akaneri.de/__selftest_down__',
+      expectedCodes: [200],
+      timeout: 5000,
+    },
+  ],
   notification: {
     webhook: {
       url: 'https://api.telegram.org/bot__TG_BOT_TOKEN__/sendMessage',
@@ -89,6 +102,33 @@ const workerConfig: WorkerConfig = {
     },
     timeZone: 'Asia/Shanghai',
     gracePeriod: 2,
+    skipNotificationIds: ['alerta_selftest'],
+  },
+  callbacks: {
+    onStatusChange: async (_env, monitor, isUp, timeIncidentStart, timeNow, reason) => {
+      try {
+        const stamp = new Date(timeNow * 1000).toISOString()
+        await fetch(ALERTA_ALERT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Key ${ALERTA_INGEST_KEY}`,
+          },
+          body: JSON.stringify({
+            resource: `uptimeflare-${monitor.id}`,
+            event: 'ProbeDown',
+            severity: isUp ? 'ok' : 'critical',
+            service: ['uptimeflare'],
+            environment: 'Production',
+            group: 'Availability',
+            tags: ['probe', 'uptimeflare'],
+            text: `${monitor.name} ${isUp ? '已恢复' : '探测失败'}：${reason || '无原因'}（事件起于 ${new Date(timeIncidentStart * 1000).toISOString()}，检查于 ${stamp}）`,
+          }),
+        })
+      } catch (e) {
+        console.log('Alerta 上报失败:', e)
+      }
+    },
   },
 }
 

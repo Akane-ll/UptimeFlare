@@ -11,8 +11,10 @@ jobs:
     steps:
       - uses: actions/checkout@v3
 
-      - name: Inject TG bot token from secret
-        run: sed -i "s/__TG_BOT_TOKEN__/${{ secrets.TG_BOT_TOKEN }}/g" uptime.config.ts
+      - name: Inject TG bot token and Alerta ingest key from secrets
+        run: |
+          sed -i "s/__TG_BOT_TOKEN__/${{ secrets.TG_BOT_TOKEN }}/g" uptime.config.ts
+          sed -i "s/__ALERTA_INGEST_KEY__/${{ secrets.ALERTA_INGEST_KEY }}/g" uptime.config.ts
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v2.0.3
