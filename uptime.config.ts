@@ -80,7 +80,6 @@ const workerConfig: WorkerConfig = {
       target: '23.246.165.93:22',
       timeout: 8000,
     },
-  ],
     {
       id: 'alerta_selftest',
       name: 'Alerta · 自检(临时)',
